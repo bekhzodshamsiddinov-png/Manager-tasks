@@ -26,6 +26,17 @@ async function readKey(pathname: string) {
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   res.setHeader('Cache-Control', 'no-store')
+  if (req.query.op === 'health') {
+    try {
+      const stamp = new Date().toISOString()
+      await put('health/ping.json', JSON.stringify({ stamp }), { access: 'private', allowOverwrite: true, contentType: 'application/json', addRandomSuffix: false })
+      const back = await readKey('health/ping.json')
+      return res.json({ storage: back?.stamp === stamp ? 'ok' : 'mismatch', pins: !!process.env.MANAGER_PIN && !!process.env.DIRECTOR_PIN })
+    } catch (e) {
+      console.error(e)
+      return res.status(500).json({ storage: 'error' })
+    }
+  }
   const role = roleFor(req.headers['x-pin'] as string | undefined)
   if (!role) return res.status(401).json({ error: 'PIN noto‘g‘ri' })
 
